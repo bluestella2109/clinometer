@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6f7">
+<title>クリノメーター</title>
+<style>
+:root{--bg:#f4f6f7;--card:#fff;--ink:#202b35;--muted:#71808c;--line:#e2e8ec;--accent:#287f73;--accent-light:#e8f5f1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif}
+main{max-width:620px;margin:0 auto;padding:24px 16px 40px}
+header{margin-bottom:22px}header small{font-size:11px;letter-spacing:.12em;color:var(--accent);font-weight:700}h1{font-size:25px;margin:6px 0 8px;font-weight:650}header p{margin:0;color:var(--muted);font-size:13px;line-height:1.7}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:14px}
+.status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:18px}.dot{width:8px;height:8px;border-radius:50%;background:#b8c1c8}.dot.on{background:#2d9b78}
+.compass{width:180px;height:180px;margin:0 auto 18px;position:relative;border:1px solid #dce5e8;border-radius:50%;background:radial-gradient(circle,#fff 58%,#f2f7f6 59%);display:grid;place-items:center}
+.compass:before{content:"";position:absolute;width:1px;height:80%;background:#e1e8eb}.compass:after{content:"";position:absolute;width:80%;height:1px;background:#e1e8eb}
+.north{position:absolute;top:12px;color:var(--accent);font-size:12px;font-weight:700}.needle{position:absolute;width:3px;height:100px;transform-origin:50% 50%;z-index:1;transition:transform .12s linear}.needle:before{content:"";position:absolute;top:0;left:-5px;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:48px solid var(--accent)}.needle:after{content:"";position:absolute;bottom:0;left:-5px;border-left:6px solid transparent;border-right:6px solid transparent;border-top:48px solid #aebdc5}.center{position:absolute;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--accent);z-index:2}
+.angle{text-align:center}.angle strong{font-size:52px;font-weight:500;letter-spacing:-.05em;font-variant-numeric:tabular-nums}.angle small{font-size:20px;color:var(--muted)}.angle .label{font-size:12px;color:var(--muted);margin-top:2px}
+.readings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}.reading{background:#f7f9fa;border-radius:13px;padding:13px}.reading span{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.reading b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.reading small{font-size:12px;color:var(--muted)}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:14px 15px;font-size:14px;font-weight:600}.primary{background:var(--accent);color:#fff;width:100%}.secondary{background:#eef2f4;color:var(--ink);flex:1}.actions{display:flex;gap:9px;margin-top:10px}.help{font-size:12px;line-height:1.7;color:var(--muted);margin:14px 2px 0}
+h2{font-size:14px;margin:0 0 13px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:500}tbody tr:last-child td{border-bottom:0}.empty{text-align:center;color:var(--muted);padding:18px 0}
+.note{font-size:11px;line-height:1.7;color:var(--muted);padding:0 3px}
+@media(max-width:420px){main{padding:18px 12px 30px}.card{padding:17px}.compass{width:160px;height:160px}.needle{height:88px}.needle:before{border-bottom-width:42px}.needle:after{border-top-width:42px}.angle strong{font-size:46px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <small>FIELD TOOL</small>
+ <h1>クリノメーター</h1>
+ <p>端末のセンサーで、傾斜角と方位を測定します。</p>
+</header>
+<section class="card">
+ <div class="status"><span id="dot" class="dot"></span><span id="status">センサー未接続</span></div>
+ <div class="compass">
+  <span class="north">N</span>
+  <div class="needle" id="needle"></div><div class="center"></div>
+ </div>
+ <div class="angle"><strong id="dip">—</strong><small>°</small><div class="label">傾斜角</div></div>
+ <div class="readings">
+  <div class="reading"><span>方位角</span><b id="az">—</b> <small>°</small></div>
+  <div class="reading"><span>方角</span><b id="dir">—</b></div>
+ </div>
+ <button class="primary" id="start" style="margin-top:18px">計測を開始</button>
+ <div class="actions"><button class="secondary" id="record" disabled>測定値を記録</button><button class="secondary" id="reset">表示をリセット</button></div>
+ <p class="help">端末を測定面に沿わせてください。iPhone・iPadでは「計測を開始」を押してセンサーを許可します。</p>
+</section>
+<section class="card">
+ <h2>測定記録 <span id="count" style="color:var(--muted);font-weight:400">0件</span></h2>
+ <div class="tablewrap"><table><thead><tr><th>No.</th><th>傾斜角</th><th>方位角</th><th>時刻</th></tr></thead><tbody id="rows"><tr><td colspan="4" class="empty">記録はありません</td></tr></tbody></table></div>
+ <div class="actions"><button class="secondary" id="csv">CSV保存</button><button class="secondary" id="clear">記録を消去</button></div>
+</section>
+<p class="note">※ 磁石・金属・電子機器の近くでは方位に誤差が出ます。正確な地質測定には、専用のクリノメーターと併用してください。</p>
+</main>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id);
+ let started=false,beta=0,gamma=0,heading=null,items=[];
+ const norm=n=>(n%360+360)%360;
+ const direction=a=>["北","北東","東","南東","南","南西","西","北西"][Math.round(norm(a)/45)%8];
+ function update(){
+  if(!started)return;
+  const tilt=Math.min(90,Math.abs(((beta%360+540)%360)-180));
+  $("dip").textContent=tilt.toFixed(1);
+  $("az").textContent=heading==null?"—":Math.round(heading);
+  $("dir").textContent=heading==null?"—":direction(heading);
+  $("needle").style.transform=`rotate(${heading==null?0:heading}deg)`;
+  $("record").disabled=heading==null;
+ }
+ function sensor(e){
+  if(e.beta==null||e.gamma==null)return;
+  beta=e.beta;gamma=e.gamma;
+  if(typeof e.webkitCompassHeading==="number")heading=e.webkitCompassHeading;
+  else if(e.absolute===true&&e.alpha!=null)heading=norm(360-e.alpha);
+  $("dot").classList.add("on");$("status").textContent="計測中";update();
+ }
+ async function begin(){
+  try{
+   if(!("DeviceOrientationEvent" in window)){alert("このブラウザはセンサーに対応していません。");return;}
+   if(typeof DeviceOrientationEvent.requestPermission==="function"){
+    const permission=await DeviceOrientationEvent.requestPermission();
+    if(permission!=="granted"){alert("センサーの利用が許可されませんでした。");return;}
+   }
+   window.addEventListener("deviceorientation",sensor,true);
+   started=true;$("start").textContent="計測中";$("start").disabled=true;
+   $("status").textContent="センサーを待っています";
+  }catch(e){alert("センサーを開始できません。HTTPS接続とブラウザの権限を確認してください。");}
+ }
+ function render(){
+  $("count").textContent=items.length+"件";
+  $("rows").innerHTML=items.length?items.map((x,i)=>`<tr><td>${items.length-i}</td><td>${x.d}°</td><td>${x.a}°</td><td>${x.t}</td></tr>`).join(""):'<tr><td colspan="4" class="empty">記録はありません</td></tr>';
+ }
+ $("start").addEventListener("click",begin);
+ $("record").addEventListener("click",()=>{
+  if(heading==null)return;
+  const d=$("dip").textContent,a=Math.round(heading);
+  items.unshift({d,a,t:new Date().toLocaleTimeString("ja-JP")});render();
+ });
+ $("reset").addEventListener("click",()=>{beta=gamma=0;heading=null;update();});
+ $("clear").addEventListener("click",()=>{items=[];render();});
+ $("csv").addEventListener("click",()=>{
+  if(!items.length){alert("保存する記録がありません。");return;}
+  const data=[["No","傾斜角(度)","方位角(度)","時刻"],...items.map((x,i)=>[items.length-i,x.d,x.a,x.t])].map(r=>r.join(",")).join("\r\n");
+  const blob=new Blob(["\ufeff"+data],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="クリノメーター記録.csv";a.click();URL.revokeObjectURL(url);
+ });
+})();
+</script>
+</body>
+</html>
